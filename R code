@@ -1,0 +1,60 @@
+# ==========================================
+# 1. Adjusted Logistic Regression (OR2)
+# ==========================================
+
+OR2 <- glm(
+  stunting ~ bmi_cat + csex + cage + mage + wealth + anc4,
+  data = dat_a,
+  family = binomial(link = 'logit')
+) %>% 
+  tbl_regression(
+    exponentiate = TRUE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3)
+  ) %>% 
+  modify_column_merge(
+    pattern = "{estimate} ({conf.low}, {conf.high})",
+    rows = !is.na(estimate)
+  ) %>% 
+  modify_header(estimate ~ "**OR (95% CI)**") %>% 
+  bold_labels()
+
+
+# ==========================================
+# 2. Unadjusted Logistic Regression (OR1)
+# ==========================================
+
+OR1 <- dat_a %>% 
+  select(stunting, bmi_cat, csex, cage, mage, wealth, anc4) %>% 
+  tbl_uvregression(
+    method = glm,
+    y = stunting,
+    method.args = list(family = binomial(link = "logit")),
+    exponentiate = TRUE,
+    pvalue_fun = ~ style_pvalue(.x, digits = 3)
+  ) %>% 
+  modify_column_merge(
+    pattern = "{estimate} ({conf.low}, {conf.high})",
+    rows = !is.na(estimate)
+  ) %>% 
+  modify_header(estimate ~ "**OR (95% CI)**") %>% 
+  bold_labels()
+
+
+# ==========================================
+# 3. Merging & Exporting Table (OR_tab)
+# ==========================================
+
+OR_tab <- tbl_merge(
+  tbls = list(OR1, OR2),
+  tab_spanner = c("**Unadjusted**", "**Adjusted**")
+)
+
+# R কনসোলে দেখানোর জন্য:
+print(OR_tab)
+
+# Word ফাইল (.docx) হিসেবে সেভ করার জন্য:
+OR_tab %>% 
+  as_gt() %>% 
+  gtsave(
+    filename = "Tab_OR.docx"
+  )
